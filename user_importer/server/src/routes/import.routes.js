@@ -8,7 +8,7 @@ router.post("/import", (req, res, next) => {
         if (error) {
             next(error);
         } else {
-            res.status(202).json({ message: "Import started" });
+            res.status(201).json({ message: "Import started" });
         }
     });
 });

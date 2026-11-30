@@ -5,10 +5,8 @@ const path = require("path");
 const { paths } = require("../config");
 const { AppError } = require("./error-handler");
 
-// Make sure the uploads folder exists.
 fs.mkdirSync(paths.uploadsDir, { recursive: true });
 
-// Configure where and how uploaded files are stored.
 const fileStorage = multer.diskStorage({
     destination: (req, file, callback) => {
         callback(null, paths.uploadsDir);
@@ -22,7 +20,7 @@ const fileStorage = multer.diskStorage({
     }
 });
 
-// Accept only image files.
+
 function fileFilter(req, file, callback) {
     if (file.mimetype.startsWith("image/")) {
         callback(null, true);
@@ -32,7 +30,7 @@ function fileFilter(req, file, callback) {
     callback(new AppError(400, "Only image files are allowed"));
 }
 
-// Configure Multer.
+
 const upload = multer({
     storage: fileStorage,
     fileFilter: fileFilter,

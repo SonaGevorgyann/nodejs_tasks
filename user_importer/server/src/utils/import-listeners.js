@@ -22,18 +22,6 @@ function logAuditSaved(auditPath) {
     console.log("Audit saved:", auditPath);
 }
 
-function logError(error) {
-    console.error("Import failed:", error.message);
-}
-
-function markProcessAsFailed() {
-    process.exitCode = 1;
-}
-
-function handleError(error) {
-    logError(error);
-    markProcessAsFailed();
-}
 
 function saveAudit(callback) {
     const timestamp = Date.now();
@@ -43,27 +31,41 @@ function saveAudit(callback) {
     auditModel.save(fileName, auditData, callback);
 }
 
-function handleCompleted() {
+function handleCompleted(finish) {
     logSummary();
 
     saveAudit((error, auditPath) => {
         if (error) {
-            handleError(error);
+            console.error("Import failed:", error.message);
+            finish(error);
         }
         else {
             logAuditSaved(auditPath);
+            finish(null, auditPath);
         }
     });
 }
 
-function registerListeners(job) {
+function registerListeners(job, done) {
+    let finished = false;
+
+    function finish(error, result) {
+        if (!finished) {
+            finished = true;
+            done(error, result);
+        }
+    }
+
     job.on("started", logStarted);
     job.on("accepted", logAccepted);
     job.on("skipped", logSkipped);
     job.on("accepted", () => audit.incrementImported());
     job.on("skipped", () => audit.incrementSkipped());
-    job.on("completed", handleCompleted);
-    job.on("error", handleError);
+    job.on("completed", () => handleCompleted(finish));
+    job.on("error", (error) => {
+        console.error("Import failed:", error.message);
+        finish(error);
+    });
 }
 
 module.exports = { registerListeners };

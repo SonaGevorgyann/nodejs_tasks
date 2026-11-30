@@ -87,11 +87,16 @@ function updatePictureById(id, picture, callback) {
             if (!user) {
                 callback(new AppError(404, "User not found"));
             } else {
+                const oldPicture = user.picture;
                 user.picture = picture;
 
                 writeJson(paths.directoryFile, users, (writeError) => {
                     if (writeError) {
                         callback(writeError);
+                    } else if (oldPicture) {
+                        removeFile(oldPicture, function() {
+                            callback(null, user);
+                        });
                     } else {
                         callback(null, user);
                     }

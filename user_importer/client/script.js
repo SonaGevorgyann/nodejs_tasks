@@ -52,6 +52,22 @@ function formatTimestamp(value) {
 }
 
 
+function getErrorMessage(request, fallback) {
+    let message = fallback + ": " + request.status;
+
+    try {
+        const response = JSON.parse(request.responseText);
+
+        if (response.error) {
+            message = response.error;
+        }
+    } catch (error) {
+        // response wasn't JSON, keep the fallback message
+    }
+
+    return message;
+}
+
 // PICTURE
 
 function getPictureUrl(picture) {
@@ -93,7 +109,7 @@ function sendRequest(method, url, body, callback) {
 
     request.onload = function() {
         if (request.status < 200 || request.status >= 300) {
-            callback(new Error("Request failed: " + request.status));
+             callback(new Error(getErrorMessage(request, "Request failed")));
         } else if (!request.responseText) {
             callback(null, null);
         } else {
@@ -136,19 +152,7 @@ function uploadPicture(id, file, callback) {
 
     request.onload = function() {
         if (request.status < 200 || request.status >= 300) {
-            let message = "Upload failed: " + request.status;
-
-            try {
-                const response = JSON.parse(request.responseText);
-
-                if (response.error) {
-                    message = response.error;
-                }
-            } catch (error) {
-                message = "Upload failed: " + request.status;
-            }
-
-            callback(new Error(message));
+              callback(new Error(getErrorMessage(request, "Upload failed")));
         } else {
             callback(null);
         }

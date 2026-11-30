@@ -3,8 +3,7 @@ const { runImport } = require("../services/import-service");
 
 
 function startImport(callback) {
-    runImport();
-    callback(null);
+    runImport(callback);
 }
 
 module.exports = {  startImport };
