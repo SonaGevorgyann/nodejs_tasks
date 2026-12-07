@@ -372,7 +372,7 @@ function renderAuditOptions(audits) {
 
     audits.forEach(function(audit) {
         const option = document.createElement("option");
-        option.value = audit.fileName;
+        option.value = audit.id;
         option.textContent = formatTimestamp(audit.timestamp);
         auditSelect.appendChild(option);
     });
@@ -412,8 +412,8 @@ function renderAuditDetails(audit) {
     });
 }
 
-function loadAuditDetails(filename) {
-    const url = API_URL + "/audits/" + encodeURIComponent(filename);
+function loadAuditDetails(id) {
+    const url = API_URL + "/audits/" + id;
 
     clear(auditDetails);
     auditDetailsLoader.hidden = false;
@@ -425,7 +425,7 @@ function loadAuditDetails(filename) {
             showError(auditDetailsError, error.message);
         } else {
             waitAsync(DELAY_MS, function() {
-                if (auditSelect.value === filename) {
+                if (auditSelect.value === String(id)) {
                     auditDetailsLoader.hidden = true;
                     renderAuditDetails(audit);
                 }
