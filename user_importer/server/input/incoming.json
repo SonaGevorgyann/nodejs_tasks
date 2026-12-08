@@ -8,9 +8,15 @@
   { "id": 3, "name": "Mariam" },
   { "id": 7, "name": "Simon" },
   { "id": 3, "name": "Ani" },
+  { "id": 6, "name": "Ani" },
   { "id": 2, "name": "Mariam" },
 
-  { "id": 1, "name": "Anna", "picture": "https://i.pravatar.cc/80?img=3" },
+  { "id": 10, "name": "Alice" },
+  { "id": 11, "name": "Bob", "picture": "/uploads/bob.png" },
+  { "id": 12, "name": "Carol" },
+  { "id": 13, "name": "Anna", "picture": "https://i.pravatar.cc/80?img=3" },
+  { "id": 13, "name": "Anna", "picture": "https://i.pravatar.cc/80?img=3" },
+  { "id": 14, "name": "Alice" },
 
   null
 ]
