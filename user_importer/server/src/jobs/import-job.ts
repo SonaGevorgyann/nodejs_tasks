@@ -1,12 +1,10 @@
 import { EventEmitter } from "events";
 import readJson from "../utils/read-json";
 import { validateRecord, UserRecord } from "../utils/validators/validation";
-import { AppDataSource } from "../data-source";
-import { User } from "../entities/User";
-import { toCallback } from "../utils/to-callback";
+import * as userModel from "../models/user.model";
 
 type ReadCallback = (error: Error | null, records?: unknown[]) => void;
-type WriteCallback = (error: Error | null) => void;
+type WriteCallback = (error: Error | null, userIds?: number[]) => void;
 
 export interface AcceptedRecord extends UserRecord {
     picture?: string | null;
@@ -29,11 +27,11 @@ class ImportJob extends EventEmitter {
             } else {
                 const accepted = this.#processRecords(records!);
 
-                this.#saveRecords(accepted, (saveError) => {
+                this.#saveRecords(accepted, (saveError, userIds) => {
                     if (saveError) {
                         this.emit("error", saveError);
                     } else {
-                        this.emit("completed");
+                        this.emit("completed", userIds);
                     }
                 });
             }
@@ -91,22 +89,7 @@ class ImportJob extends EventEmitter {
     }
 
     #saveRecords(records: AcceptedRecord[], callback: WriteCallback): void {
-        const repo = AppDataSource.getRepository(User);
-
-        const users = records.map((record) =>
-            repo.create({
-                id: record.id,
-                name: record.name.trim(),
-                timestamp: record.timestamp,
-                // only set picture when the incoming record has one,
-                // so existing pictures are not wiped
-                ...(typeof record.picture === "string"
-                    ? { picture: record.picture }
-                    : {}),
-            })
-        );
-
-        toCallback(repo.save(users), (error) => callback(error));
+        userModel.saveChanged(records, callback);
     }
 }
 

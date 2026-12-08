@@ -2,6 +2,7 @@ import { AppDataSource } from "../data-source";
 import { User } from "../entities/User";
 import { AppError } from "../middlewares/error-handler";
 import { removeFile } from "../utils/file-helper";
+import {In} from "typeorm"
 
 type ReadAllCallback = (error: Error | null, users?: User[]) => void;
 type UserCallback = (error: Error | null, user?: User) => void;
@@ -36,7 +37,15 @@ async function findUser(id: number | string): Promise<User> {
 }
 
 function deleteFile(filePath: string): Promise<void> {
-    return new Promise((resolve) => removeFile(filePath, () => resolve()));
+    return new Promise((resolve, reject) => {
+        removeFile(filePath, (error) => {
+            if (error) {
+                reject(error);
+            } else {
+                resolve();
+            }
+        });
+    });
 }
 
 function readAll(callback: ReadAllCallback): void {
@@ -44,7 +53,10 @@ function readAll(callback: ReadAllCallback): void {
 }
 
 function readById(id: number | string, callback: UserCallback): void {
-    run(() => findUser(id), callback);
+    run(async () => {
+        const user = await findUser(id);
+        return repo().findOneOrFail({ where: { id: user.id }, relations: { audit: true } });
+    }, callback);
 }
 
 function deleteById(id: number | string, callback: DeleteCallback): void {
@@ -76,9 +88,10 @@ function updatePictureById(id: number | string, picture: string, callback: UserC
         await repo().save(user);
 
         if (oldPicture) {
-            await deleteFile(oldPicture);
+             await deleteFile(oldPicture).catch((error) => {
+                console.error("Could not delete file:", oldPicture, error.message);
+            });
         }
-
         return user;
     }, callback);
 }
@@ -95,11 +108,13 @@ function deletePictureById(id: number | string, callback: UserCallback): void {
 
         user.picture = null;
         await repo().save(user);
-        await deleteFile(oldPicture);
-
+        await deleteFile(oldPicture).catch((error) => {
+            console.error("Could not delete file:", oldPicture, error.message);
+        });
         return user;
     }, callback);
 }
+
 
 function create(name: string, callback: UserCallback): void {
     run(async () => {
@@ -116,6 +131,47 @@ function create(name: string, callback: UserCallback): void {
     }, callback);
 }
 
+
+
+type SaveChangedCallback = (error: Error | null, userIds?: number[]) => void;
+
+function saveChanged(
+    records: { id: number; name: string; picture?: string | null; timestamp: number }[],
+    callback: SaveChangedCallback
+): void {
+    run(async () => {
+        if (records.length === 0) return [];
+
+        const existing = await repo().findBy({ id: In(records.map((rec) => rec.id)) });
+        const byId = new Map(existing.map((user) => [user.id, user]));
+
+        const changed = records.filter((record) => {
+            const current = byId.get(record.id);
+
+            if (!current) return true;
+            if (current.name !== record.name.trim()) return true;
+            if (typeof record.picture === "string" && record.picture !== current.picture) return true;
+
+            return false;
+        });
+
+        if (changed.length === 0) return [];
+
+        const users = changed.map((record) =>
+            repo().create({
+                id: record.id,
+                name: record.name.trim(),
+                timestamp: record.timestamp,
+                ...(typeof record.picture === "string" ? { picture: record.picture } : {}),
+            })
+        );
+
+        await repo().save(users);
+
+        return users.map((user) => user.id);
+    }, callback);
+}
+
 export {
     readAll,
     readById,
@@ -123,5 +179,6 @@ export {
     updateById,
     updatePictureById,
     deletePictureById,
-    create
+    create,
+    saveChanged
 };

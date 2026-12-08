@@ -1,4 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { User } from "./User";
+
 
 @Entity("audits")
 export class Audit {
@@ -19,4 +21,7 @@ export class Audit {
 
     @Column({ type: "int" })
     skipped: number;
+
+    @OneToMany(() => User, (user) => user.audit)
+    users: User[];
 }

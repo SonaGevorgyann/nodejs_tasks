@@ -1,19 +1,23 @@
 import fs from "fs";
 import path from "path";
 import config from "../config";
-const {paths} = config;
+const { paths } = config;
 
 export function removeFile(
     picture: string,
-    callback: () => void 
+    callback: (error: NodeJS.ErrnoException | null) => void
 ): void {
     if (picture.startsWith("http")) {
-        callback();
-    }
-    else {
+        callback(null);
+    } else {
         const filePath = path.join(paths.uploadsDir, path.basename(picture));
-        fs.unlink(filePath, () => {
-            callback();
+
+        fs.unlink(filePath, (error) => {
+            if (error && error.code !== "ENOENT") {
+                callback(error);
+            } else {
+                callback(null);
+            }
         });
     }
 }

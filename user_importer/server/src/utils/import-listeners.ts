@@ -24,10 +24,10 @@ function logAuditSaved(auditId: number): void {
     console.log("Audit saved, id:", auditId);
 }
 
-function saveAudit(callback: (error: Error | null, auditId?: number) => void): void {
+function saveAudit(userIds: number[], callback: (error: Error | null, auditId?: number) => void): void {
     const auditData = audit.toData(Date.now());
 
-    auditModel.save(auditData, (error, saved) => {
+    auditModel.save({ ... auditData, userIds}, (error, saved) => {
         if (error) {
             callback(error);
         } else {
@@ -36,10 +36,10 @@ function saveAudit(callback: (error: Error | null, auditId?: number) => void): v
     });
 }
 
-function handleCompleted(finish: Callback): void {
+function handleCompleted(userIds: number[], finish: Callback): void {
     logSummary();
 
-    saveAudit((error, auditId) => {
+    saveAudit(userIds, (error, auditId) => {
         if (error) {
             console.error("Import failed:", error.message);
             finish(error);
@@ -65,7 +65,7 @@ function registerListeners(job: EventEmitter, done: Callback): void {
     job.on("skipped", logSkipped);
     job.on("accepted", () => audit.incrementImported());
     job.on("skipped", () => audit.incrementSkipped());
-    job.on("completed", () => handleCompleted(finish));
+    job.on("completed", (userIds: number[] = []) => handleCompleted(userIds, finish));
 
     job.on("error", (error: Error) => {
         console.error("Import failed:", error.message);
