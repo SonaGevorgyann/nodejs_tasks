@@ -6,6 +6,9 @@ export class User {
     @PrimaryGeneratedColumn()
     id: number;
 
+    @Column({ type: "int", unique: true, nullable: true })
+    externalId: number | null;
+
     @Column()
     name: string;
 

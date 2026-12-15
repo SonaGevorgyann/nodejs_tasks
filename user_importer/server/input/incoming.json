@@ -1,22 +1,25 @@
 [
-  { "id": 1, "name": "Ani" },
-  { "id": 2, "name": "Ani" },
-  { "id": 3, "name": "Ani" },
-  { "id": 4, "name": "Ani" },
-  { "id": 2, "name": "Mariam" },
-  { "id": 4, "name": "Duplicate record" },
-  { "id": 3, "name": "Mariam" },
-  { "id": 7, "name": "Simon" },
-  { "id": 3, "name": "Ani" },
-  { "id": 6, "name": "Ani" },
-  { "id": 2, "name": "Mariam" },
+  { "externalId": 1, "name": "Bob" },
+  { "externalId": 2, "name": "Ani" },
+  { "externalId": 3, "name": "Mariam" },
+  { "externalId": 4, "name": "Mane" },
+  { "externalId": 5, "name": "Simon" },
+  { "externalId": 6, "name": "Alice", "picture": "/uploads/alice.png" },
+  { "externalId": 7, "name": "Anna", "picture": "https://i.pravatar.cc/80?img=3" },
+  { "externalId": 8, "name": "  Carol  " },
 
-  { "id": 10, "name": "Alice" },
-  { "id": 11, "name": "Bob", "picture": "/uploads/bob.png" },
-  { "id": 12, "name": "Carol" },
-  { "id": 13, "name": "Anna", "picture": "https://i.pravatar.cc/80?img=3" },
-  { "id": 13, "name": "Anna", "picture": "https://i.pravatar.cc/80?img=3" },
-  { "id": 14, "name": "Alice" },
+  { "externalId": 2, "name": "Ani" },
+  { "externalId": 3, "name": "Different name" },
 
-  null
+  null,
+  "just a string",
+  [],
+  { "externalId": 9 },
+  { "externalId": 10, "name": "   " },
+  { "externalId": -1, "name": "Negative id" },
+  { "externalId": "11", "name": "String id" },
+  { "externalId": 12, "name": "Bad picture", "picture": 123 },
+  { "externalId": 13, "name": "Ani" }
+
+
 ]

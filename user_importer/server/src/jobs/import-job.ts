@@ -1,13 +1,9 @@
 import { EventEmitter } from "events";
 import readJson from "../utils/read-json";
 import { validateRecord, UserRecord } from "../utils/validators/validation";
-import * as userModel from "../models/user.model";
-
-type ReadCallback = (error: Error | null, records?: unknown[]) => void;
-type WriteCallback = (error: Error | null, userIds?: number[]) => void;
+import {saveChanged}  from "../services/user-sync.service";
 
 export interface AcceptedRecord extends UserRecord {
-    picture?: string | null;
     timestamp: number;
 }
 
@@ -18,78 +14,60 @@ class ImportJob extends EventEmitter {
         super();
     }
 
-    start(): void {
+    async start(): Promise<void> {
         this.emit("started");
 
-        this.#readRecords((error, records) => {
-            if (error) {
-                this.emit("error", error);
-            } else {
-                const accepted = this.#processRecords(records!);
+        try {
+            const records = await this.#readRecords();
+            const accepted = this.#processRecords(records);
+            const userIds = await saveChanged(
+                accepted.map(({ externalId, ...rest }) => ({ externalId: externalId, ...rest }))
+            );
 
-                this.#saveRecords(accepted, (saveError, userIds) => {
-                    if (saveError) {
-                        this.emit("error", saveError);
-                    } else {
-                        this.emit("completed", userIds);
-                    }
-                });
-            }
-        });
+            this.emit("completed", userIds);
+        } catch (error) {
+            this.emit("error", error);
+        }
     }
 
-    #readRecords(callback: ReadCallback): void {
-        readJson(this.inputPath, (error, records) => {
-            if (error) {
-                callback(error);
-            } else if (!Array.isArray(records)) {
-                callback(new Error("Input JSON must be an array"));
-            } else {
-                callback(null, records);
-            }
-        });
+    async #readRecords(): Promise<unknown[]> {
+        const records = await readJson(this.inputPath);
+
+        if (!Array.isArray(records)) {
+            throw new Error("Input JSON must be an array");
+        }
+
+        return records;
     }
 
     #processRecords(records: unknown[]): AcceptedRecord[] {
         const accepted: AcceptedRecord[] = [];
 
-        for (const record of records) {
-            const rejectionReason = this.#findRejectionReason(record);
+        for (const raw of records) {
+            const result = validateRecord(raw);
 
-            if (rejectionReason) {
-                this.emit("skipped", record, rejectionReason);
-            } else {
-                const acceptedRecord = this.#accept(record as UserRecord);
-
-                accepted.push(acceptedRecord);
-                this.emit("accepted", acceptedRecord);
+            if (!result.valid) {
+                this.emit("skipped", raw, result.reason);
+                continue;
             }
+
+            if (this.#seenIds.has(result.record.externalId)) {
+                this.emit("skipped", raw, "Duplicate ID");
+                continue;
+            }
+
+            this.#seenIds.add(result.record.externalId);
+
+            const acceptedRecord: AcceptedRecord = {
+                ...result.record,
+                timestamp: Date.now(),
+            };
+
+            accepted.push(acceptedRecord);
+            this.emit("accepted", acceptedRecord);
         }
 
         return accepted;
-    }
-
-    #findRejectionReason(record: unknown): string | null {
-        const result = validateRecord(record);
-
-        if (!result.valid) return result.reason;
-        if (this.#seenIds.has((record as UserRecord).id)) return "Duplicate ID";
-
-        return null;
-    }
-
-    #accept(record: UserRecord): AcceptedRecord {
-        this.#seenIds.add(record.id);
-
-        return this.#addTimestamp(record);
-    }
-
-    #addTimestamp(record: UserRecord): AcceptedRecord {
-        return { ...record, timestamp: Date.now() };
-    }
-
-    #saveRecords(records: AcceptedRecord[], callback: WriteCallback): void {
-        userModel.saveChanged(records, callback);
     }
 }
 
