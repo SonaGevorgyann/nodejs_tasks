@@ -2,8 +2,6 @@ import { EventEmitter } from "events";
 import audit from "../models/audit-state";
 import * as auditModel from "../models/audit.model";
 
-type Callback = (error: Error | null, result?: string) => void;
-
 function logStarted(): void {
     console.log("Import started");
 }
@@ -24,52 +22,68 @@ function logAuditSaved(auditId: number): void {
     console.log("Audit saved, id:", auditId);
 }
 
-function saveAudit(userIds: number[], callback: (error: Error | null, auditId?: number) => void): void {
+async function saveAudit(userIds: number[]): Promise<number> {
     const auditData = audit.toData(Date.now());
 
-    auditModel.save({ ... auditData, userIds}, (error, saved) => {
-        if (error) {
-            callback(error);
-        } else {
-            callback(null, saved!.id);
-        }
+    const saved = await auditModel.save({
+        ...auditData,
+        userIds,
     });
+
+    return saved.id;
 }
 
-function handleCompleted(userIds: number[], finish: Callback): void {
+async function handleCompleted(userIds: number[]): Promise<string> {
     logSummary();
 
-    saveAudit(userIds, (error, auditId) => {
-        if (error) {
-            console.error("Import failed:", error.message);
-            finish(error);
-        } else {
-            logAuditSaved(auditId!);
-            finish(null, String(auditId));
-        }
-    });
+    const auditId = await saveAudit(userIds);
+
+    logAuditSaved(auditId);
+
+    return String(auditId);
 }
 
-function registerListeners(job: EventEmitter, done: Callback): void {
-    let finished = false;
+function registerListeners(job: EventEmitter): Promise<string> {
+    return new Promise((resolve, reject) => {
+        let finished = false;
 
-    function finish(error: Error | null, result?: string): void {
-        if (!finished) {
+        function finish(error: Error | null, result?: string): void {
+            if (finished) return;
+
             finished = true;
-            done(error, result);
+
+            if (error) {
+                reject(error);
+            } else {
+                resolve(result!);
+            }
         }
-    }
 
-    job.on("started", logStarted);
-    job.on("accepted", logAccepted);
-    job.on("skipped", logSkipped);
-    job.on("accepted", () => audit.incrementImported());
-    job.on("skipped", () => audit.incrementSkipped());
-    job.on("completed", (userIds: number[] = []) => handleCompleted(userIds, finish));
+        job.on("started", logStarted);
+        job.on("accepted", logAccepted);
+        job.on("skipped", logSkipped);
 
-    job.on("error", (error: Error) => {
-        console.error("Import failed:", error.message);
-        finish(error);
+        job.on("accepted", () => audit.incrementImported());
+        job.on("skipped", () => audit.incrementSkipped());
+
+        job.on("completed", async (userIds: number[] = []) => {
+            try {
+                const result = await handleCompleted(userIds);
+                finish(null, result);
+            } catch (error) {
+                const err = error instanceof Error
+                    ? error
+                    : new Error(String(error));
+
+                console.error("Import failed:", err.message);
+                finish(err);
+            }
+        });
+
+        job.on("error", (error: Error) => {
+            console.error("Import failed:", error.message);
+            finish(error);
+        });
     });
 }
 

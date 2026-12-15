@@ -3,24 +3,22 @@ import * as auditController from "../controllers/audit.controller";
 
 const router = Router();
 
-router.get("/audits", (req, res, next) => {
-    auditController.getAudits((error, audits) => {
-        if (error) {
-            next(error);
-        } else {
-            res.json(audits);
-        }
-    });
+router.get("/audits", async (req, res, next) => {
+    try {
+        const audits = await auditController.getAudits();
+        res.json(audits);
+    } catch (error) {
+        next(error);
+    }
 });
 
-router.get("/audits/:id", (req, res, next) => {
-    auditController.getAudit(req.params.id, (error, audit) => {
-        if (error) {
-            next(error);
-        } else {
-            res.json(audit);
-        }
-    });
+router.get("/audits/:id", async (req, res, next) => {
+    try {
+        const audit = await auditController.getAudit(req.params.id);
+        res.json(audit);
+    } catch (error) {
+        next(error);
+    }
 });
 
 export default router;

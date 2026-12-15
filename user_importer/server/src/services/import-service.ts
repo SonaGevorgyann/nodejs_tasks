@@ -1,3 +1,4 @@
+
 import ImportJob from "../jobs/import-job";
 import audit from "../models/audit-state";
 import { registerListeners } from "../utils/import-listeners";
@@ -6,14 +7,11 @@ import config from "../config";
 
 const { paths } = config;
 
-type Callback = (error: Error | null, result?: string) => void;
-
 let running = false;
 
-export function runImport(callback: Callback): void {
+export async function runImport(): Promise<string> {
     if (running) {
-        callback(new AppError(409, "Import already running"));
-        return;
+        throw new AppError(409, "Import already running");
     }
 
     running = true;
@@ -22,14 +20,12 @@ export function runImport(callback: Callback): void {
     try {
         const job = new ImportJob(paths.importInputFile);
 
-        registerListeners(job, (error, auditId) => {
-            running = false;
-            callback(error, auditId);
-        });
+        const result = registerListeners(job);
 
         job.start();
-    } catch (error) {
+
+        return await result;
+    } finally {
         running = false;
-        callback(error as Error);
     }
 }

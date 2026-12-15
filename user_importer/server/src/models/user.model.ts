@@ -1,24 +1,21 @@
 import { AppDataSource } from "../data-source";
 import { User } from "../entities/User";
 import { AppError } from "../middlewares/error-handler";
-import { removeFile } from "../utils/file-helper";
-import {In} from "typeorm"
-
-type ReadAllCallback = (error: Error | null, users?: User[]) => void;
-type UserCallback = (error: Error | null, user?: User) => void;
-type DeleteCallback = (error: Error | null) => void;
+import { safeRemoveFile } from "../utils/file-helper";
+import {validateName, validatePicture} from "../utils/validators/validation"
 
 const repo = () => AppDataSource.getRepository(User);
 
-function run<T>(
-    work: () => Promise<T>,
-    callback: (error: Error | null, result?: T) => void
-): void {
-    work().then(
-        (result) => callback(null, result),
-        (error) => callback(error as Error)
-    );
-}
+type PatchData = {
+    name?: string;
+    picture?: string | null;
+};
+
+type ReplaceData = {
+    name: string;
+    picture?: string | null;
+};
+
 
 async function findUser(id: number | string): Promise<User> {
     const numericId = Number(id);
@@ -36,149 +33,93 @@ async function findUser(id: number | string): Promise<User> {
     return user;
 }
 
-function deleteFile(filePath: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        removeFile(filePath, (error) => {
-            if (error) {
-                reject(error);
-            } else {
-                resolve();
-            }
-        });
+function readAll(): Promise<User[]> {
+    return repo().find({ order: { id: "ASC" } });
+}
+
+async function readById(id: number | string): Promise<User> {
+    const user = await findUser(id);
+    return repo().findOneOrFail({ where: { id: user.id }, relations: { audit: true } });
+}
+
+async function remove(id: number | string): Promise<void> {
+    const user = await findUser(id);
+    const picture = user.picture;
+
+    await repo().remove(user);
+
+    if (picture) {
+        await safeRemoveFile(picture);
+    }
+}
+
+
+async function create(name: string): Promise<User> {
+    if (typeof name !== "string" || !name.trim()) {
+        throw new AppError(400, "Name is required");
+    }
+
+    const user = repo().create({
+        name: name.trim(),
+        timestamp: Date.now(),
     });
+
+    return repo().save(user);
 }
 
-function readAll(callback: ReadAllCallback): void {
-    run(() => repo().find({ order: { id: "ASC" } }), callback);
+async function saveUser(user: User, oldPicture: string | null): Promise<User> {
+    const saved = await repo().save(user);
+
+    if (oldPicture && oldPicture !== saved.picture) {
+        await safeRemoveFile(oldPicture);
+    }
+
+    return saved;
 }
 
-function readById(id: number | string, callback: UserCallback): void {
-    run(async () => {
-        const user = await findUser(id);
-        return repo().findOneOrFail({ where: { id: user.id }, relations: { audit: true } });
-    }, callback);
-}
+async function replace(id: number | string, data: ReplaceData): Promise<User> {
+    const name = validateName(data?.name);
+    const picture = data.picture ?? null;
 
-function deleteById(id: number | string, callback: DeleteCallback): void {
-    run(async () => {
-        const user = await findUser(id);
-        await repo().remove(user);
-    }, callback);
-}
+    validatePicture(picture);
 
-function updateById(id: number | string, name: string, callback: UserCallback): void {
-    run(async () => {
-        if (typeof name !== "string" || !name.trim()) {
-            throw new AppError(400, "Name is required");
-        }
+    const user = await findUser(id);
+    const oldPicture = user.picture;
 
-        const user = await findUser(id);
-        user.name = name.trim();
+    user.name = name;
+    user.picture = picture;
 
-        return repo().save(user);
-    }, callback);
-}
-
-function updatePictureById(id: number | string, picture: string, callback: UserCallback): void {
-    run(async () => {
-        const user = await findUser(id);
-        const oldPicture = user.picture;
-
-        user.picture = picture;
-        await repo().save(user);
-
-        if (oldPicture) {
-             await deleteFile(oldPicture).catch((error) => {
-                console.error("Could not delete file:", oldPicture, error.message);
-            });
-        }
-        return user;
-    }, callback);
-}
-
-function deletePictureById(id: number | string, callback: UserCallback): void {
-    run(async () => {
-        const user = await findUser(id);
-
-        if (!user.picture) {
-            return user;
-        }
-
-        const oldPicture = user.picture;
-
-        user.picture = null;
-        await repo().save(user);
-        await deleteFile(oldPicture).catch((error) => {
-            console.error("Could not delete file:", oldPicture, error.message);
-        });
-        return user;
-    }, callback);
+    return saveUser(user, oldPicture);
 }
 
 
-function create(name: string, callback: UserCallback): void {
-    run(async () => {
-        if (typeof name !== "string" || !name.trim()) {
-            throw new AppError(400, "Name is required");
-        }
+async function patch(id: number | string, data: PatchData): Promise<User> {
+    const hasName = data?.name !== undefined;
+    const hasPicture = data?.picture !== undefined;
 
-        const user = repo().create({
-            name: name.trim(),
-            timestamp: Date.now(),
-        });
+    if (!hasName && !hasPicture) {
+        throw new AppError(400, "Nothing to update");
+    }
 
-        return repo().save(user);
-    }, callback);
+    const name = hasName ? validateName(data.name) : undefined;
+
+    if (hasPicture) validatePicture(data.picture);
+
+    const user = await findUser(id);
+    const oldPicture = user.picture;
+
+    if (name !== undefined) user.name = name;
+    if (hasPicture) user.picture = data.picture as string | null;
+
+    return saveUser(user, oldPicture);
 }
 
-
-
-type SaveChangedCallback = (error: Error | null, userIds?: number[]) => void;
-
-function saveChanged(
-    records: { id: number; name: string; picture?: string | null; timestamp: number }[],
-    callback: SaveChangedCallback
-): void {
-    run(async () => {
-        if (records.length === 0) return [];
-
-        const existing = await repo().findBy({ id: In(records.map((rec) => rec.id)) });
-        const byId = new Map(existing.map((user) => [user.id, user]));
-
-        const changed = records.filter((record) => {
-            const current = byId.get(record.id);
-
-            if (!current) return true;
-            if (current.name !== record.name.trim()) return true;
-            if (typeof record.picture === "string" && record.picture !== current.picture) return true;
-
-            return false;
-        });
-
-        if (changed.length === 0) return [];
-
-        const users = changed.map((record) =>
-            repo().create({
-                id: record.id,
-                name: record.name.trim(),
-                timestamp: record.timestamp,
-                ...(typeof record.picture === "string" ? { picture: record.picture } : {}),
-            })
-        );
-
-        await repo().save(users);
-
-        return users.map((user) => user.id);
-    }, callback);
-}
 
 export {
+    create,
     readAll,
     readById,
-    deleteById,
-    updateById,
-    updatePictureById,
-    deletePictureById,
-    create,
-    saveChanged
+    replace,
+    patch,
+    remove,
 };

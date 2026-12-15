@@ -1,7 +1,5 @@
 import { runImport } from "../services/import-service";
 
-export function startImport(
-    callback: (error: Error | null, auditId?: string) => void
-): void {
-    runImport(callback);
+export async function startImport(): Promise<string> {
+    return runImport();
 }

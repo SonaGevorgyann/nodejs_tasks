@@ -1,14 +1,7 @@
-import fs from "fs";
+import fs from "fs/promises";
 
-function writeJson(filePath: string, data: unknown, callback: (error: Error | null) => void): void {
-    fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf8", (error) => {
-        if (error) {
-            callback(error);
-        }
-        else {
-            callback(null);
-        }
-    });
+async function writeJson(filePath: string, data: unknown): Promise<void> {
+    await fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf8");
 }
 
 export default writeJson;

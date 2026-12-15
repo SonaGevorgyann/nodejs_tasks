@@ -1,41 +1,33 @@
 import * as userModel from "../models/user.model";
 
-type ReadAllCallback = Parameters<typeof userModel.readAll>[0];
-type UserCallback = Parameters<typeof userModel.readById>[1];
-type DeleteCallback = Parameters<typeof userModel.deleteById>[1];
-
-export function getUsers(callback: ReadAllCallback): void {
-    userModel.readAll(callback);
+export function getUsers() {
+    return userModel.readAll();
 }
 
-export function getUserById(id: number | string, callback: UserCallback): void {
-    userModel.readById(id, callback);
+export function getUserById(id: number | string) {
+    return userModel.readById(id);
 }
 
-export function deleteUser(id: number | string, callback: DeleteCallback): void {
-    userModel.deleteById(id, callback);
+export function createUser(name: string) {
+    return userModel.create(name);
 }
 
-export function updateUser(
-    id: number | string,
-    name: string,
-    callback: UserCallback
-): void {
-    userModel.updateById(id, name, callback);
+export function replaceUser(id: number | string, data: { name: string; picture?: string | null }) {
+    return userModel.replace(id, data);
 }
 
-export function updateUserPicture(
-    id: number | string,
-    picture: string,
-    callback: UserCallback
-): void {
-    userModel.updatePictureById(id, picture, callback);
+export function patchUser(id: number | string, data: { name?: string; picture?: string | null }) {
+    return userModel.patch(id, data);
 }
 
-export function deleteUserPicture(id: number | string, callback: UserCallback): void {
-    userModel.deletePictureById(id, callback);
+export function updateUserPicture(id: number | string, picture: string) {
+    return userModel.patch(id, { picture });
 }
 
-export function createUser(name: string, callback: UserCallback): void {
-    userModel.create(name, callback);
+export function deleteUserPicture(id: number | string) {
+    return userModel.patch(id, { picture: null });
+}
+
+export function deleteUser(id: number | string) {
+    return userModel.remove(id);
 }
