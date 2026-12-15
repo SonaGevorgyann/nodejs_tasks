@@ -1,91 +1,70 @@
-import { Router, Request } from "express";
+import { Router, Request, Response, RequestHandler } from "express";
 import * as userController from "../controllers/user.controller";
-import { AppError } from "../middlewares/error-handler";
-
+import { saveImage, safeRemoveFile } from "../utils/file-helper";
 import upload from "../middlewares/upload";
+
 const router = Router();
+type IdParams = { id: string };
 
-router.get("/users", (req, res, next) => {
-    userController.getUsers((error, users) => {
-        if (error) {
-            next(error);
-        }
-        else {
-            res.json(users);
-        }
-    });
-});
+type Handler<P> = (req: Request<P>, res: Response) => Promise<unknown>;
 
-router.get("/users/:id", (req, res, next) => {
-    userController.getUserById(req.params.id, (error, user) => {
-        if (error) {
-            next(error);
-        }
-        else {
-            res.json(user);
-        }
-    });
-});
-
-router.delete("/users/:id", (req, res, next) => {
-    userController.deleteUser(req.params.id, (error) => {
-        if (error) {
-            next(error);
-        }
-        else {
-            res.status(204).end();
-        }
-    });
-});
-
-router.put("/users/:id", (req, res, next) => {
-    userController.updateUser(req.params.id, req.body.name, (error, user) => {
-        if(error) {
-            next(error);
-        }
-        else {
-            res.json(user);
-        }
-    })
-
-});
-
-router.post("/users", (req, res, next) => {
-    userController.createUser(req.body.name, (error, user) => {
-        if (error) {
-            next(error);
-        } else {
-            res.status(201).json(user);
-        }
-    });
-});
+// forwards rejected promises to the error handler
+const wrap = <P = Record<string, never>>(handler: Handler<P>): RequestHandler<P> =>
+    (req, res, next) => {
+        handler(req, res).catch(next);
+    };
 
 
-router.post("/users/:id/picture", upload.single("picture"),(req: Request<{ id: string }>, res, next) => {
-    if (!req.file) {
-        next(new AppError(400, "Picture is required"));
-        return;
+
+    
+router.get("/users", wrap(async (req, res) => {
+    const users = await userController.getUsers();
+    res.json(users);
+}));
+
+router.get("/users/:id", wrap<IdParams>(async (req, res) => {
+    const user = await userController.getUserById(req.params.id); // now string
+    res.json(user);
+}));
+
+router.post("/users", wrap(async (req, res) => {
+    const user = await userController.createUser(req.body.name);
+    res.status(201).json(user);
+}));
+
+router.put("/users/:id", wrap<IdParams>(async (req, res) => {
+    const user = await userController.replaceUser(req.params.id, req.body);
+    res.json(user);
+}));
+
+
+router.delete("/users/:id", wrap<IdParams>(async (req, res) => {
+    await userController.deleteUser(req.params.id);
+    res.status(204).end();
+}));
+
+
+router.patch("/users/:id", wrap<IdParams>(async (req, res) => {
+    const user = await userController.patchUser(req.params.id, req.body);
+    res.json(user);
+}));
+
+
+router.post("/users/:id/picture", upload.single("picture"), wrap<IdParams>(async (req, res) => {
+    const picture = await saveImage(req.file);
+
+    try {
+        const user = await userController.updateUserPicture(req.params.id, picture);
+        res.json(user);
+    } catch (error) {
+        await safeRemoveFile(picture);
+        throw error;
     }
+}));
 
-    const picture = "/uploads/" + req.file.filename;
-
-    userController.updateUserPicture(req.params.id, picture, (error, user) => {
-        if (error) {
-            next(error);
-        } else {
-            res.json(user);
-        }
-    });
-});
-
-router.delete("/users/:id/picture", (req, res, next) => {
-    userController.deleteUserPicture(req.params.id, (error, user) => {
-        if (error) {
-            next(error);
-        } else {
-            res.json(user);
-        }
-    });
-});
+router.delete("/users/:id/picture", wrap<IdParams>(async (req, res) => {
+    const user = await userController.deleteUserPicture(req.params.id);
+    res.json(user);
+}));
 
 export default router;
