@@ -1,3 +1,8 @@
 node_modules/
 .DS_Store
 dist/
+.env
+uploads/
+server/output/audits/
+.postman/
+postman/
