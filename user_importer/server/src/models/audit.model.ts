@@ -44,11 +44,11 @@ async function save(data: {
         );
 
         if (userIds?.length) {
-            await manager.update(
-                User,
-                { id: In(userIds) },
-                { auditId: audit.id }
-            );
+            await manager
+                .createQueryBuilder()
+                .relation(Audit, "users")
+                .of(audit.id)
+                .add([...new Set(userIds)]);
         }
 
         return audit;

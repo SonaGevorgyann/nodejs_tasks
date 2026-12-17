@@ -15,7 +15,6 @@ const wrap = <P = Record<string, never>>(handler: Handler<P>): RequestHandler<P>
     };
 
 
-
     
 router.get("/users", wrap(async (req, res) => {
     const users = await userController.getUsers();
@@ -28,7 +27,7 @@ router.get("/users/:id", wrap<IdParams>(async (req, res) => {
 }));
 
 router.post("/users", wrap(async (req, res) => {
-    const user = await userController.createUser(req.body.name);
+    const user = await userController.createUser(req.body?.name);
     res.status(201).json(user);
 }));
 

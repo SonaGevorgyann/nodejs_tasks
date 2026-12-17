@@ -19,7 +19,11 @@
   { "externalId": -1, "name": "Negative id" },
   { "externalId": "11", "name": "String id" },
   { "externalId": 12, "name": "Bad picture", "picture": 123 },
-  { "externalId": 13, "name": "Ani" }
+  { "externalId": 13, "name": "Ani" },
+  { "externalId": 14, "name": "Aren" },
+  { "externalId": 15, "name": "Aren" },
+  { "externalId": 16, "name": "Aren" },
+  { "externalId": 17, "name": "Arman" }
 
 
 ]

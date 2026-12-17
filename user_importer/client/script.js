@@ -202,7 +202,7 @@ function removePicture(id) {
 function updateUser(id, name) {
     usersError.hidden = true;
 
-    sendRequest("PUT", API_URL + "/users/" + id, { name: name }, function(error) {
+    sendRequest("PATCH", API_URL + "/users/" + id, { name: name }, function(error) {
         if (error) {
             showError(usersError, error.message);
         } else {

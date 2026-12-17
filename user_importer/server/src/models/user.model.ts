@@ -39,7 +39,7 @@ function readAll(): Promise<User[]> {
 
 async function readById(id: number | string): Promise<User> {
     const user = await findUser(id);
-    return repo().findOneOrFail({ where: { id: user.id }, relations: { audit: true } });
+    return repo().findOneOrFail({ where: { id: user.id }, relations: { audits: true } });
 }
 
 async function remove(id: number | string): Promise<void> {

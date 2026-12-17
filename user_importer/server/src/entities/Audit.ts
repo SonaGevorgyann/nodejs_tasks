@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToMany, JoinTable } from "typeorm";
 import { User } from "./User";
 
 
@@ -22,6 +22,11 @@ export class Audit {
     @Column({ type: "int" })
     skipped: number;
 
-    @OneToMany(() => User, (user) => user.audit)
+    @ManyToMany(() => User, (user) => user.audits)
+    @JoinTable({
+    name: "audit_users",
+    joinColumn: { name: "auditId" },
+    inverseJoinColumn: { name: "userId" },
+})
     users: User[];
 }

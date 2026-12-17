@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from "typeorm";
+import { Entity, PrimaryGeneratedColumn, Column, ManyToMany } from "typeorm";
 import { Audit } from "./Audit";
 
 @Entity("users")
@@ -25,10 +25,7 @@ export class User {
     })
     timestamp: number | null;
 
-     @Column({ type: "int", nullable: true })
-    auditId: number | null;
+    @ManyToMany(() => Audit, (audit) => audit.users)
+    audits: Audit[];
 
-    @ManyToOne(() => Audit, (audit) => audit.users, { nullable: true, onDelete: "SET NULL" })
-    @JoinColumn({ name: "auditId" })
-    audit: Audit | null;
 }

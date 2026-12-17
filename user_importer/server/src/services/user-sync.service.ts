@@ -14,6 +14,7 @@ type UserRecord = {
 export async function saveChanged(records: UserRecord[]): Promise<number[]> {
     if (records.length === 0) return [];
 
+    const externalIds = records.map((rec) => rec.externalId);
     const existing = await repo().findBy({ externalId: In(records.map((rec) => rec.externalId)) });
     const byExternalId = new Map(existing.map((user) => [user.externalId, user]));
 
@@ -47,9 +48,9 @@ export async function saveChanged(records: UserRecord[]): Promise<number[]> {
         toSave.push(current);
     }
 
-    if (toSave.length === 0) return [];
+    if (toSave.length > 0) await repo().save(toSave);
 
-    await repo().save(toSave);
+    const users = await repo().findBy({ externalId: In(externalIds) });
 
-    return toSave.map((user) => user.id);
+    return users.map((user) => user.id);
 }
