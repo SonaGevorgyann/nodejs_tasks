@@ -1,7 +1,5 @@
 import { Router, Request, Response, RequestHandler } from "express";
 import * as userController from "../controllers/user.controller";
-import { saveImage, safeRemoveFile } from "../utils/file-helper";
-import upload from "../middlewares/upload";
 import { wrap } from "../utils/wrap";
 
 const router = Router();
@@ -31,24 +29,6 @@ router.delete("/users/:id", wrap<IdParams>(async (req, res) => {
 
 router.patch("/users/:id", wrap<IdParams>(async (req, res) => {
     const user = await userController.patchUser(req.params.id, req.body);
-    res.json(user);
-}));
-
-
-router.post("/users/:id/picture", upload.single("picture"), wrap<IdParams>(async (req, res) => {
-    const picture = await saveImage(req.file);
-
-    try {
-        const user = await userController.updateUserPicture(req.params.id, picture);
-        res.json(user);
-    } catch (error) {
-        await safeRemoveFile(picture);
-        throw error;
-    }
-}));
-
-router.delete("/users/:id/picture", wrap<IdParams>(async (req, res) => {
-    const user = await userController.deleteUserPicture(req.params.id);
     res.json(user);
 }));
 

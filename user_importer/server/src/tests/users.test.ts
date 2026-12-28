@@ -78,3 +78,44 @@ test("a token stops working after logout", async () => {
     const second = await request(app).post("/api/auth/logout").set("Authorization", header);
     assert.equal(second.status, 401);
 });
+
+
+
+test("a user can view and update their own profile", async () => {
+    const res = await request(app).post("/api/auth/register").send({
+        name: "Test",
+        email: `me-${Date.now()}@example.com`,
+        password: "secret123",
+    });
+    const header = `Bearer ${res.body.token}`;
+
+    const anonymous = await request(app).get("/api/auth/me");
+    assert.equal(anonymous.status, 401);
+
+    const update = await request(app)
+        .patch("/api/auth/me")
+        .set("Authorization", header)
+        .send({ name: "New Name" });
+    assert.equal(update.status, 200);
+
+    const me = await request(app).get("/api/auth/me").set("Authorization", header);
+    assert.equal(me.status, 200);
+    assert.equal(me.body.name, "New Name");
+    assert.equal(me.body.password, undefined);
+});
+
+
+test("an oversized upload returns 413", async () => {
+    const res = await request(app).post("/api/auth/register").send({
+        name: "Test",
+        email: `upload-${Date.now()}@example.com`,
+        password: "secret123",
+    });
+
+    const upload = await request(app)
+        .post("/api/auth/me/picture")
+        .set("Authorization", `Bearer ${res.body.token}`)
+        .attach("picture", Buffer.alloc(20 * 1024 * 1024), "big.jpg");
+
+    assert.equal(upload.status, 413);
+});
