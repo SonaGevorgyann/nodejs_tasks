@@ -1,31 +1,19 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToMany } from "typeorm";
-import { Audit } from "./Audit";
+import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
 
 @Entity("users")
 export class User {
     @PrimaryGeneratedColumn()
     id: number;
 
-    @Column({ type: "int", unique: true, nullable: true })
-    externalId: number | null;
-
     @Column()
     name: string;
 
+    @Column({ unique: true })
+    email: string;
+
+    @Column({ select: false })
+    password: string;
+
     @Column({ type: "varchar", nullable: true })
     picture: string | null;
-
-    @Column({
-        type: "bigint",
-        nullable: true,
-        transformer: {
-            to: (value: number | null) => value,
-            from: (value: string | null) => (value === null ? null : Number(value)),
-        },
-    })
-    timestamp: number | null;
-
-    @ManyToMany(() => Audit, (audit) => audit.users)
-    audits: Audit[];
-
 }

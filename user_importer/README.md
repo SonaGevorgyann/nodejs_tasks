@@ -68,7 +68,6 @@ curl -X POST http://localhost:3000/api/import
 
 - New users are created and changed users are updated. Users are matched by their external ID.
 - Invalid records and repeated IDs are skipped.
-- Each audit stores the number of imported and skipped records, and links every accepted user.
 - Only one import can run at a time. A second request gets `409`.
 
 ## Endpoints
@@ -84,10 +83,7 @@ curl -X POST http://localhost:3000/api/import
 | POST | `/api/users/:id/picture` | Upload a picture (multipart field `picture`) |
 | DELETE | `/api/users/:id/picture` | Remove a user's picture |
 | POST | `/api/import` | Run an import |
-| GET | `/api/audits` | List audits, newest first |
-| GET | `/api/audits/:id` | Get an audit with its users |
 
-Audits show users' current data, not a snapshot from the time of the import.
 
 ## Errors
 

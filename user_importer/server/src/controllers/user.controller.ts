@@ -8,10 +8,6 @@ export function getUserById(id: number | string) {
     return userModel.readById(id);
 }
 
-export function createUser(name: string) {
-    return userModel.create(name);
-}
-
 export function replaceUser(id: number | string, data: { name: string; picture?: string | null }) {
     return userModel.replace(id, data);
 }

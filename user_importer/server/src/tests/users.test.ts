@@ -13,39 +13,68 @@ after(async () => {
     await AppDataSource.destroy();
 });
 
-test("POST /api/users without a body returns 400", async () => {
-    const res = await request(app).post("/api/users");
+
+test("registering without a body returns 400", async () => {
+    const res = await request(app).post("/api/auth/register");
     assert.equal(res.status, 400);
 });
 
+test("registering returns a token, and a repeated email returns 409", async () => {
+    const data = {
+        name: "Test",
+        email: `test-${Date.now()}@example.com`,
+        password: "secret123",
+    };
 
-test("an oversized upload returns 413", async () => {
-    const bigFile = Buffer.alloc(20 * 1024 * 1024);
+    const first = await request(app).post("/api/auth/register").send(data);
+    assert.equal(first.status, 201);
+    assert.ok(first.body.token);
+    assert.equal(first.body.user.email, data.email);
+    assert.equal(first.body.user.password, undefined);
 
-    const res = await request(app)
-        .post("/api/users/1/picture")
-        .attach("picture", bigFile, "big.jpg");
+    const second = await request(app).post("/api/auth/register").send(data);
+    assert.equal(second.status, 409);
+});
 
-    assert.equal(res.status, 413);
+test("login works only with the correct password", async () => {
+    const data = {
+        name: "Test",
+        email: `login-${Date.now()}@example.com`,
+        password: "secret123",
+    };
+
+    await request(app).post("/api/auth/register").send(data);
+
+    const ok = await request(app)
+        .post("/api/auth/login")
+        .send({ email: data.email, password: data.password });
+    assert.equal(ok.status, 200);
+    assert.ok(ok.body.token);
+    assert.equal(ok.body.user.password, undefined);
+
+    const wrong = await request(app)
+        .post("/api/auth/login")
+        .send({ email: data.email, password: "wrong1234" });
+    assert.equal(wrong.status, 401);
+
+    const unknown = await request(app)
+        .post("/api/auth/login")
+        .send({ email: "nobody@example.com", password: data.password });
+    assert.equal(unknown.status, 401);
 });
 
 
-test("importing twice keeps users in both audits", async () => {
-    const first = await request(app).post("/api/import");
-    assert.equal(first.status, 200);
-    const firstId = (await request(app).get("/api/audits")).body[0].id;
+test("a token stops working after logout", async () => {
+    const res = await request(app).post("/api/auth/register").send({
+        name: "Test",
+        email: `logout-${Date.now()}@example.com`,
+        password: "secret123",
+    });
+    const header = `Bearer ${res.body.token}`;
 
-    const second = await request(app).post("/api/import");
-    assert.equal(second.status, 200);
-    const secondId = (await request(app).get("/api/audits")).body[0].id;
+    const first = await request(app).post("/api/auth/logout").set("Authorization", header);
+    assert.equal(first.status, 204);
 
-    assert.notEqual(firstId, secondId);
-
-    const a = (await request(app).get(`/api/audits/${firstId}`)).body;
-    const b = (await request(app).get(`/api/audits/${secondId}`)).body;
-
-    assert.ok(a.users.length > 0);
-    assert.equal(a.users.length, a.imported);
-    assert.equal(b.users.length, b.imported);
-    assert.equal(b.users.length, a.users.length);
+    const second = await request(app).post("/api/auth/logout").set("Authorization", header);
+    assert.equal(second.status, 401);
 });

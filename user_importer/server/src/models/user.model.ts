@@ -39,7 +39,7 @@ function readAll(): Promise<User[]> {
 
 async function readById(id: number | string): Promise<User> {
     const user = await findUser(id);
-    return repo().findOneOrFail({ where: { id: user.id }, relations: { audits: true } });
+    return repo().findOneOrFail({ where: { id: user.id } });
 }
 
 async function remove(id: number | string): Promise<void> {
@@ -53,19 +53,6 @@ async function remove(id: number | string): Promise<void> {
     }
 }
 
-
-async function create(name: string): Promise<User> {
-    if (typeof name !== "string" || !name.trim()) {
-        throw new AppError(400, "Name is required");
-    }
-
-    const user = repo().create({
-        name: name.trim(),
-        timestamp: Date.now(),
-    });
-
-    return repo().save(user);
-}
 
 async function saveUser(user: User, oldPicture: string | null): Promise<User> {
     const saved = await repo().save(user);
@@ -116,7 +103,6 @@ async function patch(id: number | string, data: PatchData): Promise<User> {
 
 
 export {
-    create,
     readAll,
     readById,
     replace,

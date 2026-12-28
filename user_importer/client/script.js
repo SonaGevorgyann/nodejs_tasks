@@ -9,14 +9,6 @@ const usersError = document.getElementById("usersError");
 const searchInput = document.getElementById("searchInput");
 const sortSelect = document.getElementById("sortSelect");
 
-const auditSelect = document.getElementById("auditSelect");
-const auditsLoader = document.getElementById("auditsLoader");
-const auditsError = document.getElementById("auditsError");
-
-const auditDetails = document.getElementById("auditDetails");
-const auditDetailsLoader = document.getElementById("auditDetailsLoader");
-const auditDetailsError = document.getElementById("auditDetailsError");
-
 let allUsers = [];
 
 
@@ -359,93 +351,7 @@ function loadUsers() {
     });
 }
 
-
-// AUDITS
-
-function renderAuditOptions(audits) {
-    clear(auditSelect);
-
-    const emptyOption = document.createElement("option");
-    emptyOption.value = "";
-    emptyOption.textContent = "Select audit";
-    auditSelect.appendChild(emptyOption);
-
-    audits.forEach(function(audit) {
-        const option = document.createElement("option");
-        option.value = audit.id;
-        option.textContent = formatTimestamp(audit.timestamp);
-        auditSelect.appendChild(option);
-    });
-}
-
-function loadAudits() {
-    auditsLoader.hidden = false;
-    auditsError.hidden = true;
-
-    sendRequest("GET", API_URL + "/audits", undefined, function(error, audits) {
-        if (error) {
-            auditsLoader.hidden = true;
-            showError(auditsError, error.message);
-        } else {
-            waitAsync(DELAY_MS, function() {
-                auditsLoader.hidden = true;
-                renderAuditOptions(audits);
-            });
-        }
-    });
-}
-
-function renderAuditDetails(audit) {
-    clear(auditDetails);
-
-    ["timestamp", "imported", "skipped"].forEach(function(key) {
-        const p = document.createElement("p");
-
-        let value = audit[key];
-
-        if (key === "timestamp") {
-            value = formatTimestamp(value);
-        }
-
-        p.textContent = key + ": " + value;
-        auditDetails.appendChild(p);
-    });
-}
-
-function loadAuditDetails(id) {
-    const url = API_URL + "/audits/" + id;
-
-    clear(auditDetails);
-    auditDetailsLoader.hidden = false;
-    auditDetailsError.hidden = true;
-
-    sendRequest("GET", url, undefined, function(error, audit) {
-        if (error) {
-            auditDetailsLoader.hidden = true;
-            showError(auditDetailsError, error.message);
-        } else {
-            waitAsync(DELAY_MS, function() {
-                if (auditSelect.value === String(id)) {
-                    auditDetailsLoader.hidden = true;
-                    renderAuditDetails(audit);
-                }
-            });
-        }
-    });
-}
-
-function handleAuditChange() {
-    if (!auditSelect.value) {
-        clear(auditDetails);
-        auditDetailsLoader.hidden = true;
-    } else {
-        loadAuditDetails(auditSelect.value);
-    }
-}
-
-auditSelect.addEventListener("change", handleAuditChange);
 searchInput.addEventListener("input", showUsers);
 sortSelect.addEventListener("change", showUsers);
 
 loadUsers();
-loadAudits();

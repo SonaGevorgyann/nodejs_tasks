@@ -1,12 +1,9 @@
 import { Router } from "express";
 import userRoutes from "./user.routes";
-import auditRoutes from "./audit.routes";
-import importRoutes from "./import.routes";
-
+import authRoutes from "./auth.routes"
 const router = Router();
 
 router.use(userRoutes);
-router.use(auditRoutes);
-router.use(importRoutes);
+router.use("/auth", authRoutes);
 
 export default router;

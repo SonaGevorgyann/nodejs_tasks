@@ -2,7 +2,7 @@ import "reflect-metadata";
 import "dotenv/config";
 import { DataSource } from "typeorm";
 import { User } from "./entities/User";
-import { Audit } from "./entities/Audit";
+import { Token } from "./entities/Token";
 
 export const AppDataSource = new DataSource({
   type: "postgres",
@@ -11,7 +11,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER,
   password: process.env.DB_PASSWORD || undefined,
   database: process.env.DB_NAME,
-  entities: [User, Audit],
+  entities: [User, Token],
   synchronize: true, // dev only, switch to migrations later
   logging: false,
 });
